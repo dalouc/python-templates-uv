@@ -24,7 +24,7 @@ package = false
 # Move the two together.
 lint = ["ruff==0.17.6"]
 typecheck = ["pyright>=1.1.414"]
-hygiene = ["pre-commit>=4.6"]
+hygiene = ["pre-commit>=4.7.0"]
 dev = [
     { include-group = "hygiene" },
     { include-group = "lint" },

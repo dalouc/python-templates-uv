@@ -166,22 +166,22 @@ typecheck = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "coverage", specifier = ">=7.16" },
-    { name = "pre-commit", specifier = ">=4.6" },
+    { name = "coverage", specifier = ">=7.18.0" },
+    { name = "pre-commit", specifier = ">=4.7.0" },
     { name = "pyright", specifier = ">=1.1.414" },
-    { name = "pytest", specifier = ">=9.1" },
+    { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = "==0.17.6" },
 ]
-hygiene = [{ name = "pre-commit", specifier = ">=4.6" }]
+hygiene = [{ name = "pre-commit", specifier = ">=4.7.0" }]
 lint = [{ name = "ruff", specifier = "==0.17.6" }]
 test = [
-    { name = "coverage", specifier = ">=7.16" },
-    { name = "pytest", specifier = ">=9.1" },
+    { name = "coverage", specifier = ">=7.18.0" },
+    { name = "pytest", specifier = ">=9.2.0" },
 ]
 typecheck = [
-    { name = "coverage", specifier = ">=7.16" },
+    { name = "coverage", specifier = ">=7.18.0" },
     { name = "pyright", specifier = ">=1.1.414" },
-    { name = "pytest", specifier = ">=9.1" },
+    { name = "pytest", specifier = ">=9.2.0" },
 ]
 
 [[package]]
