@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.32"]
+requires = ["hatchling>=1.33.0"]
 build-backend = "hatchling.build"
 
 [project]
@@ -41,7 +41,7 @@ Changelog = "https://github.com/OWNER/REPO/blob/main/CHANGELOG.md"
 # Pinned exactly, to the same version as the ruff-pre-commit `rev` in
 # .pre-commit-config.yaml, so the hook and CI lint and format identically.
 # Move the two together.
-lint = ["ruff==0.16.7"]
+lint = ["ruff==0.17.6"]
 test = [
     "coverage>=7.16",
     "pytest>=9.1",
