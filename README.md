@@ -1,7 +1,11 @@
-# python-templates
+# python-templates-uv
 
-Ready-to-use starting points for Python projects. Every template is a complete,
-working project: copy one out, rename the package, and start writing code.
+Ready-to-use starting points for Python projects, managed with
+[uv](https://docs.astral.sh/uv/). Every template is a complete, working
+project: copy one out, rename the package, and start writing code.
+
+> Prefer plain `pip` and `venv`? The same templates without uv live in
+> [python-templates](https://github.com/dalouc/python-templates).
 
 All four are verified in CI — linted, formatted, type-checked, hygiene-checked,
 tested and (where relevant) built.
@@ -30,8 +34,8 @@ When in doubt, take `testing-src`.
 ## Using a template
 
 ```bash
-git clone https://github.com/dalouc/python-templates.git
-cd python-templates
+git clone https://github.com/dalouc/python-templates-uv.git
+cd python-templates-uv
 ./use-template.sh testing-src ~/code/widgets
 ```
 
@@ -45,7 +49,7 @@ package name fails cleanly instead of leaving a half-made project.
 Doing it by hand is equally fine:
 
 ```bash
-cp -R python-templates/templates/testing-src ~/code/widgets
+cp -R python-templates-uv/templates/testing-src ~/code/widgets
 cd ~/code/widgets
 mv src/my_package src/widgets
 grep -rl my_package . | xargs sed -i 's/my_package/widgets/g'
