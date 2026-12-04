@@ -73,7 +73,7 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
       # Hook environments are slow to build and change only when the config
       # does, so key the cache on that file.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ env.UV_PYTHON }}-${{ hashFiles('.pre-commit-config.yaml') }}
