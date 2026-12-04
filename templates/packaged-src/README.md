@@ -10,33 +10,34 @@ publishing.
 
 ## What is included
 
-| Tool               | Role                                   | Configured in                   |
-| ------------------ | -------------------------------------- | ------------------------------- |
-| **Ruff**           | Linting **and** formatting             | `pyproject.toml`                |
-| **Pyright**        | Static type checking, strict           | `pyproject.toml`                |
-| **pytest**         | Test runner                            | `pyproject.toml`                |
-| **coverage.py**    | Branch coverage, 100% threshold        | `pyproject.toml`                |
-| **Hatchling**      | Build backend (sdist + wheel)          | `pyproject.toml`                |
-| **pre-commit**     | Runs Ruff and Pyright on every commit  | `.pre-commit-config.yaml`       |
-| **GitHub Actions** | Lint, type-check, test, build, hygiene | `.github/workflows/ci.yml`      |
-| **GitHub Actions** | Publish to PyPI on a `v*` tag          | `.github/workflows/release.yml` |
+| Tool               | Role                                       | Configured in                   |
+| ------------------ | ------------------------------------------ | ------------------------------- |
+| **uv**             | Python, virtualenv, dependencies, lockfile | `pyproject.toml`, `uv.lock`     |
+| **Ruff**           | Linting **and** formatting                 | `pyproject.toml`                |
+| **Pyright**        | Static type checking, strict               | `pyproject.toml`                |
+| **pytest**         | Test runner                                | `pyproject.toml`                |
+| **coverage.py**    | Branch coverage, 100% threshold            | `pyproject.toml`                |
+| **Hatchling**      | Build backend (sdist + wheel)              | `pyproject.toml`                |
+| **pre-commit**     | Runs Ruff and Pyright on every commit      | `.pre-commit-config.yaml`       |
+| **GitHub Actions** | Lint, type-check, test, build, hygiene     | `.github/workflows/ci.yml`      |
+| **GitHub Actions** | Publish to PyPI on a `v*` tag              | `.github/workflows/release.yml` |
 
 ## Getting started
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-python -m pip install --editable . --group dev
-pre-commit install
+uv sync
+uv run pre-commit install
 ```
 
-Pyright resolves your dependencies through the interpreter it finds on `PATH`,
-so keep the virtualenv activated while you work — otherwise it reports
-third-party imports as unresolved. (`venvPath`/`venv` are in `pyproject.toml`,
-commented out, if you would rather pin it to `.venv` explicitly.)
+`uv sync` creates `.venv` and installs exactly the versions pinned in
+`uv.lock` — downloading Python 3.14 first, if you do not have it. `pre-commit
+install` is what makes the hooks run on `git commit`. Everything else goes
+through `uv run`, which uses `.venv` without your having to activate it; the
+Pyright hook does the same.
 
-The editable install is what makes `import my_package` and the `my-package`
-console script work anywhere in the virtualenv, with no `PYTHONPATH` juggling.
+uv installs the project itself in editable mode. That is what makes
+`import my_package` and the `my-package` console script work in the
+virtualenv, with no `PYTHONPATH` juggling.
 
 ## Dependency groups
 
@@ -44,18 +45,32 @@ console script work anywhere in the virtualenv, with no `PYTHONPATH` juggling.
 dependency group per CI job, so each job installs only the tools it runs
 instead of the whole toolchain:
 
-| Group       | Contents             | CI job             |
-| ----------- | -------------------- | ------------------ |
-| `lint`      | Ruff                 | Lint and format    |
-| `test`      | pytest, coverage.py  | Tests              |
-| `typecheck` | Pyright, plus `test` | Type check         |
-| `build`     | build, twine         | Build distribution |
-| `hygiene`   | pre-commit           | File hygiene       |
-| `dev`       | all of the above     | —                  |
+| Group       | Contents                             | CI job             |
+| ----------- | ------------------------------------ | ------------------ |
+| `lint`      | Ruff                                 | Lint and format    |
+| `test`      | pytest, coverage.py                  | Tests              |
+| `typecheck` | Pyright, plus `test`                 | Type check         |
+| `build`     | twine (`uv build` does the building) | Build distribution |
+| `hygiene`   | pre-commit                           | File hygiene       |
+| `dev`       | all of the above                     | —                  |
 
-`dev` includes all of the others, so
-`python -m pip install --editable . --group dev` stays the one command you
-need locally.
+`dev` includes all of the others, and it is the group `uv sync` installs
+by default.
+
+## Dependencies and `uv.lock`
+
+`uv.lock` pins every dependency, tools included, to an exact version and hash.
+Commit it. CI installs from it with `uv sync --locked`, which fails if the lock
+has fallen out of step with `pyproject.toml` instead of quietly re-resolving,
+and the `uv-lock` pre-commit hook re-locks for you if you edit
+`pyproject.toml` by hand.
+
+| Task                       | Command                            |
+| -------------------------- | ---------------------------------- |
+| Add a runtime dependency   | `uv add <package>`                 |
+| Add a tool to a group      | `uv add --group <group> <package>` |
+| Upgrade everything         | `uv lock --upgrade && uv sync`     |
+| Sync after pulling changes | `uv sync`                          |
 
 ## Layout
 
@@ -68,6 +83,7 @@ need locally.
 ├── CHANGELOG.md
 ├── LICENSE
 ├── pyproject.toml            # packaging metadata and every tool's config
+├── uv.lock                   # exact versions of every dependency
 ├── src/
 │   └── my_package/
 │       ├── __init__.py       # holds __version__, read by Hatchling
@@ -80,16 +96,16 @@ need locally.
 
 ## Everyday commands
 
-| Task                   | Command                                     |
-| ---------------------- | ------------------------------------------- |
-| Lint                   | `ruff check .`                              |
-| Format                 | `ruff format .`                             |
-| Type-check             | `pyright`                                   |
-| Tests with coverage    | `coverage run -m pytest && coverage report` |
-| Build sdist and wheel  | `python -m build`                           |
-| Check the metadata     | `python -m twine check --strict dist/*`     |
-| Run the console script | `my-package`                                |
-| Run every hook         | `pre-commit run --all-files`                |
+| Task                   | Command                                                   |
+| ---------------------- | --------------------------------------------------------- |
+| Lint                   | `uv run ruff check .`                                     |
+| Format                 | `uv run ruff format .`                                    |
+| Type-check             | `uv run pyright`                                          |
+| Tests with coverage    | `uv run coverage run -m pytest && uv run coverage report` |
+| Build sdist and wheel  | `uv build`                                                |
+| Check the metadata     | `uv run twine check --strict dist/*`                      |
+| Run the console script | `uv run my-package`                                       |
+| Run every hook         | `uv run pre-commit run --all-files`                       |
 
 ## Before the first release
 
@@ -112,7 +128,7 @@ Hatchling reads it at build time, so there is nothing to keep in sync.
 
 ## Renaming the package
 
-Do this first, before creating the virtualenv:
+Do this first, before `uv sync`:
 
 ```bash
 git mv src/my_package src/your_package
@@ -121,4 +137,5 @@ git grep -l my-package | xargs sed -i 's/my-package/your-package/g'
 ```
 
 `git grep` only touches files git tracks, so `.git/` itself and any
-virtualenv are left alone.
+virtualenv are left alone. The `my-package` line renames the project in
+`pyproject.toml` and `uv.lock` as well.

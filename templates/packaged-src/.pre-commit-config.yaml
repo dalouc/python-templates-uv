@@ -1,6 +1,6 @@
-# Install the git hook once per clone:  pre-commit install
-# Update every hook to its latest tag:  pre-commit autoupdate
-# Run against the whole repository:     pre-commit run --all-files
+# Install the git hook once per clone:  uv run pre-commit install
+# Update every hook to its latest tag:  uv run pre-commit autoupdate
+# Run against the whole repository:     uv run pre-commit run --all-files
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -20,14 +20,23 @@ repos:
         args: [--fix]
       - id: ruff-format
 
+  # Re-locks when pyproject.toml has changed without uv.lock, e.g. after editing
+  # a dependency by hand instead of with `uv add`. Like `ruff check --fix`, it
+  # fails the commit after fixing the lock: review it, stage it, commit again.
+  - repo: https://github.com/astral-sh/uv-pre-commit
+    rev: 0.13.13
+    hooks:
+      - id: uv-lock
+
   # Pyright is run as a local hook on purpose: it has to see the dependencies
-  # installed in your virtualenv, which an isolated pre-commit environment
-  # cannot. Activate the venv (`source .venv/bin/activate`) before committing.
+  # installed in the project's virtualenv, which an isolated pre-commit
+  # environment cannot. `uv run` finds that virtualenv itself, so there is
+  # nothing to activate first.
   - repo: local
     hooks:
       - id: pyright
         name: pyright
-        entry: pyright
+        entry: uv run pyright
         language: system
         types_or: [python, pyi]
         pass_filenames: false

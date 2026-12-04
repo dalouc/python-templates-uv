@@ -37,10 +37,10 @@ cd python-templates
 
 The script copies the template, renames the `my_package`
 placeholder after the destination directory (or after a third argument, if you
-pass one), fills in `LICENSE` from your `git config user.name` where there is
-one, runs `git init`, and prints the next steps. Names are validated before
-anything is written, so an invalid package name fails cleanly instead of
-leaving a half-made project.
+pass one) in the code, `pyproject.toml` and `uv.lock`, fills in `LICENSE` from
+your `git config user.name` where there is one, runs `git init`, and prints the
+next steps. Names are validated before anything is written, so an invalid
+package name fails cleanly instead of leaving a half-made project.
 
 Doing it by hand is equally fine:
 
@@ -49,40 +49,52 @@ cp -R python-templates/templates/testing-src ~/code/widgets
 cd ~/code/widgets
 mv src/my_package src/widgets
 grep -rl my_package . | xargs sed -i 's/my_package/widgets/g'
+grep -rl my-package . | xargs sed -i 's/my-package/widgets/g'
 ```
 
 Either way, the first steps inside the new project are the same:
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install --group dev   # add `--editable .` for packaged-src
-pre-commit install
+uv sync
+uv run pre-commit install
 ```
+
+This needs [uv](https://docs.astral.sh/uv/getting-started/installation/).
+`uv sync` creates `.venv`, downloads Python 3.14 if you lack it, and installs
+the exact versions pinned in the template's `uv.lock` (plus the project itself,
+editable, for `packaged-src`). Nothing in the templates is uv-specific beyond
+the lockfile, though: `python -m pip install --group dev` in a virtualenv you
+made yourself works too, minus the pins.
 
 Each template's own `README.md` documents its layout and commands.
 
 ## What every template gives you
 
-| Tool                                                   | Role                                       |
-| ------------------------------------------------------ | ------------------------------------------ |
-| [Ruff](https://docs.astral.sh/ruff/)                   | Linting **and** formatting, one dependency |
-| [Pyright](https://microsoft.github.io/pyright/)         | Static type checking in strict mode        |
-| [pre-commit](https://pre-commit.com/)                   | Both of the above, on every commit         |
-| [GitHub Actions](https://docs.github.com/actions)       | The same checks on every push and PR       |
+| Tool                                              | Role                                       |
+| ------------------------------------------------- | ------------------------------------------ |
+| [uv](https://docs.astral.sh/uv/)                  | Python, virtualenv, dependencies, lockfile |
+| [Ruff](https://docs.astral.sh/ruff/)              | Linting **and** formatting, one dependency |
+| [Pyright](https://microsoft.github.io/pyright/)   | Static type checking in strict mode        |
+| [pre-commit](https://pre-commit.com/)             | Both of the above, on every commit         |
+| [GitHub Actions](https://docs.github.com/actions) | The same checks on every push and PR       |
 
 Alongside Ruff and Pyright, pre-commit runs a set of
 [file-hygiene hooks](https://github.com/pre-commit/pre-commit-hooks) —
 trailing whitespace, missing final newlines, mixed line endings, unresolved
-merge conflicts, malformed TOML and YAML, oversized blobs. CI runs those in a
-`hygiene` job that skips the Ruff and Pyright hooks, since Ruff has its own
-job with inline annotations the hook cannot produce, and the Pyright hook is
-`language: system`, so it would find no virtualenv on `PATH`.
+merge conflicts, malformed TOML and YAML, oversized blobs — and a `uv-lock`
+hook keeps `uv.lock` in step with `pyproject.toml`. CI runs those in a
+`hygiene` job that skips the Ruff and Pyright hooks, since each has its own
+job, and Ruff's has inline annotations the hook cannot produce.
+
+Every CI job installs from `uv.lock` with `uv sync --locked`, so CI runs the
+same versions you do, and fails if the lock is stale. Dependabot keeps the
+lockfiles, the hook revisions and the workflow actions up to date.
 
 `testing-src` adds [pytest](https://docs.pytest.org/) and
 [coverage.py](https://coverage.readthedocs.io/); `packaged-src` adds
 [Hatchling](https://hatch.pypa.io/latest/config/build/) plus a PyPI release
-workflow.
+workflow that publishes with `uv publish` through trusted publishing, with
+PEP 740 attestations.
 
 ## License
 

@@ -98,8 +98,9 @@ else
     mv "my_package" "$package_name"
 fi
 
+# uv.lock is included so the project's own entry in it is renamed as well.
 find . -type f \( -name '*.py' -o -name '*.toml' -o -name '*.md' \
-    -o -name '*.yml' -o -name '*.yaml' \) -print0 |
+    -o -name '*.yml' -o -name '*.yaml' -o -name 'uv.lock' \) -print0 |
     xargs -0 "${sed_inplace[@]}" \
         -e "s/my_package/$package_name/g" \
         -e "s/my-package/$dist_name/g" \
@@ -124,25 +125,34 @@ fi
 
 trap - ERR
 
+# The rename above already gave the project's entry in uv.lock its new name.
+# `uv lock` confirms the result is still a valid lock for pyproject.toml; it
+# changes nothing when it is, since uv keeps every locked version that still
+# satisfies the requirements. A failure here (no network, say) is not fatal:
+# the first `uv sync` re-locks if it has to.
+uv_missing=""
+if command -v uv >/dev/null 2>&1; then
+    if ! uv lock --quiet; then
+        echo "warning: 'uv lock' failed; run it yourself before committing uv.lock" >&2
+    fi
+else
+    uv_missing=1
+fi
+
 cat <<NEXT
 
 Created $project_name from the '$template' template.
 
 Next steps:
   cd $destination
-  python -m venv .venv
-  source .venv/bin/activate
-NEXT
-if [ -f "CHANGELOG.md" ]; then
-    echo "  python -m pip install --editable . --group dev"
-else
-    echo "  python -m pip install --group dev"
-fi
-cat <<'NEXT'
-  pre-commit install
+  uv sync
+  uv run pre-commit install
 
 Then delete the "Template:" note at the top of README.md.
 NEXT
+if [ -n "$uv_missing" ]; then
+    echo "uv is not installed: see https://docs.astral.sh/uv/getting-started/installation/"
+fi
 if [ -f LICENSE ] && [ -z "$license_holder" ]; then
     echo "Also replace [fullname] in LICENSE: git has no user.name to fill it with."
 fi

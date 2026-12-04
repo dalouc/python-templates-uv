@@ -32,12 +32,11 @@ Homepage = "https://github.com/OWNER/REPO"
 Issues = "https://github.com/OWNER/REPO/issues"
 Changelog = "https://github.com/OWNER/REPO/blob/main/CHANGELOG.md"
 
-# Install the project plus its tooling with:
-#   python -m pip install --editable . --group dev
+# Install the project, editable, plus its tooling with:  uv sync
 
 # One group per CI job, so each job installs only the tools it actually runs
 # instead of the whole toolchain. `dev` is the union of them all: that is the
-# one you want in a local virtualenv.
+# one you want in a local virtualenv, and uv installs it by default.
 [dependency-groups]
 # Pinned exactly, to the same version as the ruff-pre-commit `rev` in
 # .pre-commit-config.yaml, so the hook and CI lint and format identically.
@@ -53,10 +52,9 @@ typecheck = [
     "pyright>=1.1.414",
     { include-group = "test" },
 ]
-build = [
-    "build>=1.6",
-    "twine>=7.0",
-]
+# `uv build` builds the distribution itself; twine is only here for
+# `twine check`, which uv has no equivalent of.
+build = ["twine>=7.0"]
 hygiene = ["pre-commit>=4.6"]
 dev = [
     { include-group = "build" },
@@ -189,7 +187,7 @@ pythonVersion = "3.14"
 pythonPlatform = "All"
 typeCheckingMode = "strict"
 
-# Uncomment if you run `pyright` without activating the virtualenv first.
+# Uncomment if you run a globally installed `pyright` instead of `uv run pyright`.
 # venvPath = "."
 # venv = ".venv"
 

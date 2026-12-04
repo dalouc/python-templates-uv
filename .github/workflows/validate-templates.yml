@@ -22,6 +22,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  UV_PYTHON: "3.14"
+
 jobs:
   template:
     name: ${{ matrix.template }}
@@ -39,38 +42,40 @@ jobs:
         working-directory: templates/${{ matrix.template }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
-          python-version: "3.14"
-          cache: pip
-          cache-dependency-path: templates/${{ matrix.template }}/pyproject.toml
+          cache-dependency-glob: templates/${{ matrix.template }}/uv.lock
       # Hook environments are slow to build and change only when the config
       # does, so key the cache on that file.
       - uses: actions/cache@v4
         with:
           path: ~/.cache/pre-commit
-          key: pre-commit-3.14-${{ hashFiles(format('templates/{0}/.pre-commit-config.yaml', matrix.template)) }}
+          key: pre-commit-${{ env.UV_PYTHON }}-${{ hashFiles(format('templates/{0}/.pre-commit-config.yaml', matrix.template)) }}
+      # `--locked` also proves the committed uv.lock matches pyproject.toml.
+      # The default `dev` group, plus the project itself for packaged-src.
       - name: Install dependencies
-        run: python -m pip install ${{ matrix.packaged && '--editable .' || '' }} --group dev
+        run: uv sync --locked
       - name: Ruff (lint)
-        run: ruff check --output-format=github .
+        run: uv run --no-sync ruff check --output-format=github .
       - name: Ruff (format)
-        run: ruff format --check --diff .
+        run: uv run --no-sync ruff format --check --diff .
       - name: Pyright
-        run: pyright
+        run: uv run --no-sync pyright
       - name: Tests and coverage
         if: matrix.tests
         run: |
-          coverage run -m pytest
-          coverage report
+          uv run --no-sync coverage run -m pytest
+          uv run --no-sync coverage report
       - name: Build and check the distribution
         if: matrix.packaged
         run: |
-          python -m build
-          python -m twine check --strict dist/*
+          uv build
+          uv run --no-sync twine check --strict dist/*
       # The template's own `hygiene` job runs pre-commit, which resolves
       # `--all-files` from the git top level — this repository's root, not the
-      # template directory.
+      # template directory. The copy takes the template's .venv along, but git
+      # ignores it; `--project` points uv back at the original, whose
+      # pre-commit is the one installed above.
       - name: File hygiene
         working-directory: ${{ runner.temp }}
         run: |
@@ -78,7 +83,9 @@ jobs:
           git -C hygiene init -q
           git -C hygiene add -A
           cd hygiene
-          SKIP=ruff-check,ruff-format,pyright pre-commit run --all-files
+          SKIP=ruff-check,ruff-format,pyright uv run --no-sync \
+            --project "$GITHUB_WORKSPACE/templates/${{ matrix.template }}" \
+            pre-commit run --all-files
 
   # What users actually get: a project created by use-template.sh, with the
   # package renamed. The project name has a capital and a dash so that the
@@ -102,15 +109,15 @@ jobs:
         working-directory: ${{ github.workspace }}/../Acme-Widgets
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      # Installed before the project is generated, so use-template.sh finds uv
+      # and re-locks the renamed project, as it would for a user.
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
-          python-version: "3.14"
-          cache: pip
-          cache-dependency-path: templates/${{ matrix.template }}/pyproject.toml
+          cache-dependency-glob: templates/${{ matrix.template }}/uv.lock
       - uses: actions/cache@v4
         with:
           path: ~/.cache/pre-commit
-          key: pre-commit-3.14-${{ hashFiles(format('templates/{0}/.pre-commit-config.yaml', matrix.template)) }}
+          key: pre-commit-${{ env.UV_PYTHON }}-${{ hashFiles(format('templates/{0}/.pre-commit-config.yaml', matrix.template)) }}
       - name: Generate the project
         working-directory: ${{ github.workspace }}
         run: |
@@ -125,30 +132,30 @@ jobs:
             exit 1
           fi
       - name: Install dependencies
-        run: python -m pip install ${{ matrix.packaged && '--editable .' || '' }} --group dev
+        run: uv sync --locked
       - name: Ruff (lint)
-        run: ruff check --output-format=github .
+        run: uv run --no-sync ruff check --output-format=github .
       - name: Ruff (format)
-        run: ruff format --check --diff .
+        run: uv run --no-sync ruff format --check --diff .
       - name: Pyright
-        run: pyright
+        run: uv run --no-sync pyright
       - name: Tests and coverage
         if: matrix.tests
         run: |
-          coverage run -m pytest
-          coverage report
+          uv run --no-sync coverage run -m pytest
+          uv run --no-sync coverage report
       - name: Build and check the distribution
         if: matrix.packaged
         run: |
-          python -m build
-          python -m twine check --strict dist/*
+          uv build
+          uv run --no-sync twine check --strict dist/*
       - name: The renamed console script runs
         if: matrix.packaged
-        run: acme-widgets
+        run: uv run --no-sync acme-widgets
       - name: File hygiene
         run: |
           git add -A
-          SKIP=ruff-check,ruff-format,pyright pre-commit run --all-files
+          SKIP=ruff-check,ruff-format,pyright uv run --no-sync pre-commit run --all-files
 
   shared-config:
     name: Shared configuration is in sync
@@ -201,7 +208,7 @@ jobs:
           exit "$status"
       - name: Dependabot covers every template
         run: |
-          # Each template needs three entries in .github/dependabot.yml: pip and
+          # Each template needs three entries in .github/dependabot.yml: uv and
           # pre-commit on its root, github-actions on its workflows directory.
           status=0
           for dir in templates/*/; do
@@ -209,7 +216,7 @@ jobs:
             roots=$(grep -cF -- "- \"$root\"" .github/dependabot.yml || true)
             workflows=$(grep -cF -- "- \"$root/.github/workflows\"" .github/dependabot.yml || true)
             if [ "$roots" -ne 2 ] || [ "$workflows" -ne 1 ]; then
-              echo "::error file=.github/dependabot.yml::$root is not fully covered (pip/pre-commit: $roots of 2, github-actions: $workflows of 1)"
+              echo "::error file=.github/dependabot.yml::$root is not fully covered (uv/pre-commit: $roots of 2, github-actions: $workflows of 1)"
               status=1
             fi
           done

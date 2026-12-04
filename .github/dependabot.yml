@@ -11,8 +11,9 @@ multi-ecosystem-groups:
       interval: "weekly"
 
 updates:
-  # [dependency-groups] and [build-system] in each template's pyproject.toml.
-  - package-ecosystem: "pip"
+  # [dependency-groups] and [build-system] in each template's pyproject.toml,
+  # together with the matching uv.lock.
+  - package-ecosystem: "uv"
     directories:
       - "/templates/basic-src"
       - "/templates/basic-flat"

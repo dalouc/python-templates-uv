@@ -1,11 +1,23 @@
-# This project is not a distributable package, so it needs neither a [project]
-# nor a [build-system] table: pyproject.toml is used purely for tool
-# configuration and for the dependency groups below.
-# Install everything with:  python -m pip install --group dev
+# This project is not a distributable package: there is no [build-system]
+# table, and `package = false` tells uv never to build or install it. The
+# [project] table is still needed, by uv: it names the project in uv.lock, sets
+# the Python versions the lock is resolved for, and gives runtime dependencies
+# a home.
+# Install everything with:  uv sync
+
+[project]
+name = "my-package"
+version = "0.1.0"
+requires-python = ">=3.14"
+# Runtime dependencies. `uv add <package>` adds them here and to uv.lock.
+dependencies = []
+
+[tool.uv]
+package = false
 
 # One group per CI job, so each job installs only the tools it actually runs
 # instead of the whole toolchain. `dev` is the union of them all: that is the
-# one you want in a local virtualenv.
+# one you want in a local virtualenv, and uv installs it by default.
 [dependency-groups]
 # Pinned exactly, to the same version as the ruff-pre-commit `rev` in
 # .pre-commit-config.yaml, so the hook and CI lint and format identically.
@@ -139,7 +151,7 @@ pythonVersion = "3.14"
 pythonPlatform = "All"
 typeCheckingMode = "strict"
 
-# Uncomment if you run `pyright` without activating the virtualenv first.
+# Uncomment if you run a globally installed `pyright` instead of `uv run pyright`.
 # venvPath = "."
 # venv = ".venv"
 
