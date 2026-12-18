@@ -60,7 +60,7 @@ jobs:
       # PEP 740 attestations: signed provenance linking each file on PyPI to
       # this workflow run. `uv publish` uploads them alongside the files.
       - name: Generate attestations
-        uses: astral-sh/attest-action@v0.0.7
+        uses: astral-sh/attest-action@v0.0.8
       # `always` fails loudly if PyPI does not accept this workflow as a
       # Trusted Publisher, instead of falling back to asking for a token.
       - name: Publish
